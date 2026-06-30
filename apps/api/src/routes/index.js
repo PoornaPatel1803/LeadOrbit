@@ -1,0 +1,30 @@
+import { Router } from "express";
+import { dashboard } from "../controllers/activityController.js";
+import { createCampaign, listCampaigns, updateCampaignStatus } from "../controllers/campaignController.js";
+import { logCall } from "../controllers/callController.js";
+import { discoverBusinesses } from "../controllers/discoveryController.js";
+import { addNote, addTask, listLeads, saveLead, updateLead } from "../controllers/leadController.js";
+import { listMessages, sendMessage } from "../controllers/messageController.js";
+import { optionalAuth, requireAuth } from "../middleware/auth.js";
+import { requirePermission } from "../middleware/roles.js";
+import { asyncHandler } from "../utils/asyncHandler.js";
+import { authRoutes } from "./authRoutes.js";
+
+export const routes = Router();
+
+routes.get("/health", (req, res) => res.json({ ok: true, name: "LeadOrbit API" }));
+routes.use("/auth", authRoutes);
+routes.get("/discovery", optionalAuth, asyncHandler(discoverBusinesses));
+routes.use(requireAuth);
+routes.get("/dashboard", asyncHandler(dashboard));
+routes.get("/leads", requirePermission("view"), asyncHandler(listLeads));
+routes.post("/leads", requirePermission("save"), asyncHandler(saveLead));
+routes.patch("/leads/:id", requirePermission("outreach"), asyncHandler(updateLead));
+routes.post("/leads/:id/notes", requirePermission("outreach"), asyncHandler(addNote));
+routes.post("/leads/:id/tasks", requirePermission("outreach"), asyncHandler(addTask));
+routes.get("/campaigns", requirePermission("outreach"), asyncHandler(listCampaigns));
+routes.post("/campaigns", requirePermission("outreach"), asyncHandler(createCampaign));
+routes.patch("/campaigns/:id/status", requirePermission("outreach"), asyncHandler(updateCampaignStatus));
+routes.post("/calls", requirePermission("call"), asyncHandler(logCall));
+routes.get("/messages", requirePermission("view"), asyncHandler(listMessages));
+routes.post("/messages", requirePermission("outreach"), asyncHandler(sendMessage));
